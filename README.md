@@ -1,5 +1,7 @@
 # Doko
 
+Die fertig gebaute und signierte Android-App liegt unter **[dist/Doko.apk](dist/Doko.apk)**. Version 1.2 unterstützt Android ab 8.0. Die APK ist für das Repository freigegeben und kann zusammen mit dem Quellcode gepusht werden. Hinweise zur Installation stehen in [dist/README.md](dist/README.md).
+
 A native, offline Doppelkopf scorekeeper for Android 8.0 and newer. It supports four to six players, multiple independent games, and a German interface. The UI uses white and gray surfaces, sans-serif text and a layout designed for tablets. Positive scores are green, negative scores red and zero is black. Player totals are sorted from highest to lowest, with ties keeping the original seat order. Dealer and bench rotation always use the original seats.
 
 <p>

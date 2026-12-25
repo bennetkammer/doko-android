@@ -9,4 +9,5 @@ local.properties
 *.jks
 .signing/
 dist/*.apk
+!dist/Doko.apk
 dist/*.idsig
