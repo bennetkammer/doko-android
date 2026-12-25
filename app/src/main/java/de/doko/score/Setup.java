@@ -101,7 +101,7 @@ final class Setup {
         LinearLayout chip = a.put(line,a.row(),48,48);
         chip.setGravity(android.view.Gravity.CENTER);
         TextView n = a.put(chip,a.center(a.bold(String.valueOf(index+1),15,first ? INK : MUTED)),34,34);
-        n.setBackground(a.box(first ? GOLD : FAINT,20,0));
+        n.setBackground(a.box(WHITE,3,first ? INK : LINE));
         chip.setContentDescription(a.str(R.string.first_dealer) + ", " + label);
         chip.setSelected(first);
         a.tap(chip,0,24,0,()->{ readFields(); dealer=index; show(); });

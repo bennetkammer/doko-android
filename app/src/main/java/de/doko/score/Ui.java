@@ -31,20 +31,18 @@ import static de.doko.score.Art.Shape.*;
 
 /** Shared view components for screens and bottom sheets. Measurements are in dp. */
 abstract class Ui extends Activity {
-    static final int PAPER = 0xfff8f7f1, WHITE = 0xffffffff, FELT = 0xff084d40,
-            GREEN = 0xff08634d, INK = 0xff152f29, MUTED = 0xff5d7169,
-            FAINT = 0xffeaece5, LINE = 0xffe2e5dc, MINT = 0xffd9f2e5,
-            GOLD = 0xffffc563, ORANGE = 0xff9a510f, RED = 0xffb44331;
+    static final int PAPER = 0xfff6f7f9, WHITE = 0xffffffff, FELT = 0xffffffff,
+            GREEN = 0xff111111, INK = 0xff111111, MUTED = 0xff606773,
+            FAINT = 0xffeceef2, LINE = 0xffe1e3e7, MINT = 0xffe5e8ed,
+            GOLD = 0xff111111, ORANGE = 0xff111111, RED = 0xffbe3838, POSITIVE = 0xff187343;
     static final int FULL = MATCH_PARENT, AUTO = WRAP_CONTENT;
-    static final int[] TINTS = {0xffc7eadc,0xffffdfad,0xffd8e1ff,0xffffd6c7,0xffe5dcff,0xffd4ebf2};
-    static final int[] INKS = {0xff115c48,0xff844a0a,0xff354e8a,0xff903a2b,0xff684496,0xff236279};
-    static final Typeface HEAVY = Typeface.create("sans-serif-black",Typeface.NORMAL);
+    static final Typeface HEAVY = Typeface.create("sans-serif",Typeface.BOLD);
     static final Typeface MEDIUM = Typeface.create("sans-serif-medium",Typeface.NORMAL);
-    static final Typeface SERIF = Typeface.create("serif",Typeface.BOLD);
     LinearLayout root, body;
     ScrollView scroll;
     Dialog dialog;
 
+    boolean tablet() { return getResources().getConfiguration().screenWidthDp >= 840; }
     boolean compact() { return getResources().getConfiguration().screenHeightDp < 750; }
     int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     int dim(int n) { return n <= 0 ? n : dp(n); }
@@ -87,13 +85,13 @@ abstract class Ui extends Activity {
     GradientDrawable box(int color, int radius, int stroke) {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(color);
-        bg.setCornerRadius(dp(radius));
+        bg.setCornerRadius(dp(Math.min(radius,12)));
         if (stroke != 0) bg.setStroke(dp(1),stroke);
         return bg;
     }
 
     void tap(View v, int color, int radius, int border, Runnable action) {
-        int ripple = color == FELT || color == GREEN ? 0x33ffffff : 0x21074738;
+        int ripple = 0x18000000;
         v.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple),
                 box(color,radius,border),box(WHITE,radius,0)));
         v.setFocusable(true);
@@ -146,8 +144,8 @@ abstract class Ui extends Activity {
     TextView avatar(int seat, String name, int size) {
         String initial = name.trim().isEmpty() ? String.valueOf(seat+1)
                 : name.trim().substring(0,name.trim().offsetByCodePoints(0,1)).toUpperCase(Locale.getDefault());
-        TextView v = center(bold(initial,size,INKS[seat]));
-        v.setBackground(box(TINTS[seat],50,0));
+        TextView v = center(bold(initial,size,MUTED));
+        v.setBackground(box(FAINT,24,0));
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return v;
     }
@@ -162,14 +160,17 @@ abstract class Ui extends Activity {
             gap(b,9);
         }
         put(b,center(bold(title,17,WHITE)),AUTO,AUTO);
-        tap(b,GREEN,17,0,action);
+        tap(b,0xff282b31,10,0,action);
         b.setContentDescription(title);
         return b;
     }
 
     void footer(String title, Shape shape, Runnable action) {
-        LinearLayout b = put(root,primary(title,shape,action));
-        margin(b,20,10,20,16);
+        LinearLayout line = put(root,row());
+        line.setGravity(Gravity.END);
+        pad(line,20,12);
+        line.setBackgroundColor(WHITE);
+        put(line,primary(title,shape,action),tablet() ? 300 : FULL,AUTO);
     }
 
     EditText input(String value, String hint) {
@@ -178,7 +179,7 @@ abstract class Ui extends Activity {
         e.setTextSize(16);
         e.setTextColor(INK);
         e.setTypeface(MEDIUM);
-        e.setHintTextColor(0xff798982);
+        e.setHintTextColor(0xff555555);
         e.setHint(hint);
         e.setFilters(new InputFilter[] { new InputFilter.LengthFilter(32) });
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS |
@@ -206,15 +207,16 @@ abstract class Ui extends Activity {
     void page(boolean home) {
         keyboardOff();
         dismissSheet();
-        getWindow().setStatusBarColor(home ? FELT : PAPER);
+        getWindow().setStatusBarColor(WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR |
-                (home ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         FrameLayout surface = new FrameLayout(this);
         surface.setBackgroundColor(PAPER);
         root = stack();
+        root.setBackgroundColor(PAPER);
         root.setFocusableInTouchMode(true);
         root.requestFocus();
-        int max = Math.min(dp(620),getResources().getDisplayMetrics().widthPixels);
+        int max = Math.min(dp(1120),getResources().getDisplayMetrics().widthPixels);
         surface.addView(root,new FrameLayout.LayoutParams(max,FULL,Gravity.CENTER_HORIZONTAL));
         scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
@@ -229,8 +231,9 @@ abstract class Ui extends Activity {
     void bar(String title, Shape end, String desc, Runnable click) {
         LinearLayout nav = row();
         pad(nav,8,2);
+        nav.setBackgroundColor(WHITE);
         put(nav,iconButton(BACK,INK,str(R.string.back),this::onBackPressed),48,48);
-        grow(nav,center(single(bold(title,19,INK))));
+        grow(nav,center(single(bold(title,title.startsWith("Runde ") ? 14 : 19,INK))));
         if (end != null) put(nav,iconButton(end,INK,desc,click),48,48);
         else gap(nav,48);
         root.addView(nav,0,new LinearLayout.LayoutParams(FULL,dp(60)));
@@ -260,7 +263,7 @@ abstract class Ui extends Activity {
         dialog.setContentView(sv);
         Window w = dialog.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        w.setGravity(Gravity.BOTTOM);
+        w.setGravity(tablet() ? Gravity.CENTER : Gravity.BOTTOM);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         w.setDimAmount(.42f);
         dialog.show();
@@ -283,7 +286,7 @@ abstract class Ui extends Activity {
         put(content,normal(detail,16));
         gap(content,20);
         LinearLayout b = put(content,primary(title,null,action));
-        tap(b,RED,17,0,()-> { dismissSheet(); action.run(); });
+        tap(b,RED,10,0,()-> { dismissSheet(); action.run(); });
         TextView cancel = put(content,center(bold(str(R.string.cancel),16,MUTED)),FULL,52);
         tap(cancel,0,14,0,this::dismissSheet);
     }
@@ -295,10 +298,10 @@ abstract class Ui extends Activity {
         for (int i=0; i<choices.length; i++) {
             int value = i;
             boolean selected = i == current;
-            TextView t = grow(group,center(bold(choices[i],15,selected ? WHITE : MUTED)));
+            TextView t = grow(group,center(bold(choices[i],15,INK)));
             t.setMinimumHeight(dp(40));
             t.setSelected(selected);
-            tap(t,selected ? GREEN : 0,12,0,()-> { if (!selected) onChange.accept(value); });
+            tap(t,selected ? WHITE : FAINT,8,selected ? LINE : 0,()-> { if (!selected) onChange.accept(value); });
         }
         return group;
     }

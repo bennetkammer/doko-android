@@ -1,7 +1,6 @@
 package de.doko.score;
 
 import android.view.Gravity;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -27,34 +26,39 @@ final class Scoreboard {
         a.gap(tabs,14);
         a.root.addView(tabs,1,new LinearLayout.LayoutParams(FULL,AUTO));
         if (a.history) rounds();
-        else scores();
+        else if (a.tablet()) {
+            LinearLayout container = a.body;
+            LinearLayout columns = a.put(container,a.row());
+            columns.setGravity(Gravity.TOP);
+            LinearLayout left = a.grow(columns,a.stack());
+            a.gap(columns,40);
+            LinearLayout right = a.grow(columns,a.stack());
+            a.body = left;
+            scores();
+            a.body = right;
+            a.put(right,a.bold(a.str(R.string.rounds),16,INK));
+            a.gap(right,12);
+            rounds();
+            a.body = container;
+        } else scores();
 
         if (game.finished) a.footer(a.str(R.string.rematch),PEOPLE,()->a.newGame(game));
         else a.footer(a.str(R.string.record),ADD,()->a.edit(game.count()));
     }
 
     private void banner() {
-        FrameLayout top = a.put(a.body,new FrameLayout(a));
-        top.setBackground(a.box(FELT,21,0));
-        top.setClipToOutline(true);
-        top.setMinimumHeight(a.dp(a.compact() ? 84 : 104));
-        int artWidth = a.getResources().getConfiguration().screenWidthDp < 360 ? 104 : 143;
-        top.addView(a.icon(FAN,WHITE),new FrameLayout.LayoutParams(a.dp(artWidth),a.dp(a.compact() ? 74 : 88),
-                Gravity.END | Gravity.BOTTOM));
-        LinearLayout details = a.stack();
-        int pad = a.dp(a.compact() ? 9 : 16);
-        details.setPadding(a.dp(18),pad,a.dp(artWidth+2),pad);
+        LinearLayout line = a.put(a.body,a.row());
+        a.pad(line,12,12);
         int round = game.count();
-        String title = game.finished ? a.str(R.string.final_scores) : a.str(R.string.round,round+1);
-        a.put(details,a.text(title,27,WHITE,HEAVY));
-        a.gap(details,8);
-        LinearLayout dealer = a.put(details,a.row());
-        a.put(dealer,a.icon(game.finished ? FLAG : CARDS,GOLD),19,19);
-        a.gap(dealer,6);
-        String label = game.finished ? a.roundCount(round)
-                : a.str(R.string.dealer)+"  ·  "+game.names[game.dealer(round)];
-        a.grow(dealer,a.text(label,15,0xffffdfa1,MEDIUM));
-        top.addView(details,new FrameLayout.LayoutParams(FULL,AUTO,Gravity.CENTER_VERTICAL));
+        a.grow(line,a.normal(game.finished ? a.str(R.string.final_scores) : a.str(R.string.round,round+1),14));
+        a.put(line,a.normal(game.finished ? a.roundCount(round) : a.str(R.string.dealer)+" · "+game.names[game.dealer(round)],14),AUTO,AUTO);
+        a.divider(a.body);
+        int left = game.bockRemaining(round);
+        if (!game.finished && left>0) {
+            TextView phase = a.put(a.body,a.text(a.str(R.string.bock_active)+" · "+a.bockLeft(left),13,INK,MEDIUM));
+            a.pad(phase,12,12);
+            phase.setBackground(a.box(MINT,12,LINE));
+        }
     }
 
     private TextView number(LinearLayout row, TextView v, int width) {
@@ -84,14 +88,17 @@ final class Scoreboard {
         number(head,a.caption(a.str(R.string.total)),66);
         a.gap(a.body,4);
         LinearLayout table = a.put(a.body,a.stack());
-        table.setBackground(a.box(WHITE,19,LINE));
+        table.setBackground(a.box(WHITE,12,LINE));
         a.pad(table,12,3);
-        for (int i=0; i<scores.length; i++) {
-            if (i!=0) a.divider(table);
+        int[] order = game.ranking();
+        for (int rank=0; rank<order.length; rank++) {
+            int i = order[rank];
+            if (rank!=0) a.divider(table);
             LinearLayout row = a.put(table,a.row());
             row.setMinimumHeight(a.dp(a.compact() ? 49 : 58));
-            a.pad(row,0,a.compact() ? 4 : 6);
-            a.put(row,a.avatar(i,game.names[i],16),36,36);
+            a.pad(row,6,a.compact() ? 4 : 6);
+            if (rank%2==0) row.setBackground(a.box(FAINT,8,0));
+            a.put(row,a.normal(Integer.toString(rank+1),13),24,36);
             a.gap(row,10);
             LinearLayout person = a.grow(row,a.stack());
             a.put(person,a.bold(game.names[i],16,INK));
@@ -112,8 +119,8 @@ final class Scoreboard {
         LinearLayout sums = a.put(a.body,a.row());
         a.pad(sums,12,0);
         a.grow(sums,a.bold(a.str(R.string.sum),15,MUTED));
-        number(sums,a.bold(n>0 ? Integer.toString(game.round(n-1).value()) : "–",15,MUTED),54);
-        number(sums,a.bold(Integer.toString(game.sum()),18,INK),66);
+        number(sums,a.bold(n>0 ? Integer.toString(game.value(n-1)) : "–",15,MUTED),54);
+        number(sums,a.bold(Integer.toString(game.sum()),18,a.signColor(game.sum())),66);
         a.gap(a.body,6);
     }
 
@@ -125,7 +132,7 @@ final class Scoreboard {
         LinearLayout summary = a.put(a.body,a.row());
         a.pad(summary,4,4);
         a.grow(summary,a.normal(a.str(R.string.sum_all),15));
-        a.put(summary,a.bold(a.pointsLabel(game.sum()),17,GREEN),AUTO,AUTO);
+        a.put(summary,a.bold(a.pointsLabel(game.sum()),17,a.signColor(game.sum())),AUTO,AUTO);
         a.gap(a.body,12);
         for (int i=game.count()-1; i>=0; i--) result(i);
     }
@@ -135,14 +142,15 @@ final class Scoreboard {
         LinearLayout card = a.put(a.body,a.stack());
         a.pad(card,16,15);
         LinearLayout title = a.put(card,a.row());
-        a.grow(title,a.bold(a.str(R.string.round,index+1),18,INK));
-        a.put(title,a.badge(a.pointsLabel(round.value()),GREEN,MINT));
+        a.grow(title,a.bold(a.str(R.string.round,index+1),14,INK));
+        a.put(title,a.badge(a.pointsLabel(game.value(index)),a.signColor(game.value(index)),FAINT));
         a.gap(title,12);
         Art pencil = a.put(title,a.icon(EDIT,GREEN),19,19);
         pencil.setContentDescription(a.str(R.string.edit_round,index+1));
         a.gap(card,5);
-        String description = a.str(a.typeName(round.type));
-        if (round.bock) description += "  ·  " + a.str(R.string.bock) + "  " + round.points + " × 2";
+        String description = round.type.solo() ? a.str(R.string.bock_solo) : a.str(a.typeName(round.type));
+        if (game.isBock(index)) description += " · "+a.str(R.string.bock_active)+" · "+round.points+" × 2";
+        if (round.bockStart) description += " · "+a.str(R.string.bock_trigger);
         a.put(card,a.normal(description,14));
         a.gap(card,12);
         a.divider(card);
@@ -159,7 +167,8 @@ final class Scoreboard {
         String seats = a.str(R.string.dealer)+" · "+game.names[game.dealer(index)];
         if (game.names.length > 4) seats += "     "+a.str(R.string.bench)+" · "+a.seatNames(~active);
         a.put(card,a.normal(seats,13));
-        a.tap(card,WHITE,18,LINE,()->a.edit(index));
+        a.tap(card,WHITE,12,LINE,()->a.edit(index));
+        a.divider(a.body);
         a.gap(a.body,12);
     }
 

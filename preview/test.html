@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>Doko browser tests</title><pre id="result">Running</pre><iframe style="width:1100px;height:800px;border:0"></iframe><script type="module">
+const frame=document.querySelector('iframe');frame.src='./?test='+crypto.randomUUID();const output=document.querySelector('#result');
+const wait=async(test)=>{for(let i=0;i<100;i++){if(test())return;await new Promise(r=>setTimeout(r,25));}throw Error('Timed out');};
+let d;let checks=0;
+const seatScores=()=>[...d.querySelectorAll('.score-row')].sort((a,b)=>+a.dataset.seat-b.dataset.seat).map(e=>e.querySelector('.score').textContent).join(',');
+const assertRank=()=>{const rows=[...d.querySelectorAll('.score-row')];const values=rows.map(e=>Number(e.querySelector('.score').textContent.replace('−','-')));check(values.every((n,i)=>i===0||values[i-1]>=n),'Descending ranking');};
+const check=(condition,label)=>{if(!condition)throw Error(label);checks++;};
+const click=(action,i)=>{const el=d.querySelector(`[data-action="${action}"]${i===undefined?'':`[data-i="${i}"]`}`);if(!el)throw Error('Missing '+action);el.click();};
+const change=(selector,value,event='change')=>{const el=d.querySelector(selector);el.value=value;el.dispatchEvent(new frame.contentWindow.Event(event,{bubbles:true}));};
+try{
+ await wait(()=>frame.contentDocument?.querySelector('[data-action=new]'));d=frame.contentDocument;
+ click('new');check(d.querySelectorAll('[data-name]').length===6,'Six seats');
+ ['Fiona','Max','Emil','Lina','Jonas','Sophie'].forEach((name,i)=>change(`[data-name="${i}"]`,name,'input'));
+ click('start');check(d.querySelectorAll('.role').length===2,'Two benches');
+ click('record');check(d.querySelectorAll('.winner').length===4,'Four active seats');check(!d.querySelector('.winner[data-i="0"]'),'Dealer benched');
+ check([...d.querySelector('#game-type').options].map(o=>o.textContent).join(',')==='Normal,Solo,Nullrunde','Three game types');
+ click('winner',1);click('winner',2);click('more');click('more');d.querySelector('#bock').click();
+ check(d.querySelector('#round-sum').textContent==='3 Pkt.','Trigger round still single');
+ click('save-round');
+ check(d.querySelector('.phase-status').textContent.includes('6 Bockrunden'),'Six Bock rounds start afterwards');
+ check(seatScores()==='0,+3,+3,0,−3,−3','Team scores');assertRank();
+ click('record');change('#game-type','SOLO');click('winner',3);click('more');check(d.querySelector('#round-sum').textContent==='2 × 2 = 4 Pkt.','Automatic doubled solo preview');click('save-round');
+ check(d.querySelector('.phase-status').textContent.includes('6 Bockrunden'),'Solo extends phase');
+ check(d.querySelectorAll('.bock-tag').length>0 && d.querySelectorAll('.solo-tag').length>0,'Round symbols');
+ check(seatScores()==='−4,+3,−1,+12,−3,−7','Solo scores and Bock');assertRank();
+ click('history');click('edit',0);click('winner',2);click('winner',4);click('more');click('save-round');click('scores');
+ check(seatScores()==='−4,+4,−8,+12,+4,−8','Edit recomputes all totals');assertRank();
+ click('history');click('edit',0);d.querySelector('#bock').click();click('save-round');click('scores');
+ check(seatScores()==='−2,+4,−6,+6,+4,−6','Removing Bock start recalculates later Solo');
+ check(!d.querySelector('.phase-status'),'Removing Bock start clears phase');
+ click('history');click('edit',0);d.querySelector('#bock').click();click('save-round');click('scores');
+ check(seatScores()==='−4,+4,−8,+12,+4,−8','Restoring Bock start recalculates phase');
+ click('back');click('open');check(d.querySelector('.banner h2').textContent==='Runde 3','Dealer sequence preserved');
+ click('menu');click('rematch');click('start');check(d.querySelectorAll('.score')[0].textContent==='0','Independent second game');check(frame.contentWindow.getComputedStyle(d.querySelector('.score.zero')).color==='rgb(17, 17, 17)','Zero black');
+ click('record');change('#game-type','ZERO');click('save-round');check(d.querySelector('.banner h2').textContent==='Runde 2','Zero round rotates dealer');
+ click('back');check(d.querySelectorAll('.game-card').length===2,'Game library');
+ frame.contentWindow.location.reload();await wait(()=>frame.contentDocument?.querySelectorAll('.game-card').length===2);d=frame.contentDocument;
+ check(d.querySelectorAll('.game-card').length===2,'Reload persists games');
+ click('open');click('record');change('#game-type','SOLO');d.querySelector('.winner').click();
+ check(d.querySelector('.winner[aria-pressed=true]')!==null,'Winner selection retained');
+ check(d.documentElement.lang==='de','German UI');
+ check(d.querySelector('#app').scrollWidth<=d.querySelector('#app').clientWidth,'No horizontal overflow');
+ click('back');click('back');d.querySelectorAll('[data-action=open]')[1].click();assertRank();
+ check(frame.contentWindow.getComputedStyle(d.querySelector('.tablet-history')).display!=='none','Tablet history visible');
+ check(parseFloat(frame.contentWindow.getComputedStyle(d.querySelector('.banner h2')).fontSize)<=14,'Small round label');
+ check(frame.contentWindow.getComputedStyle(d.querySelector('#app')).backgroundColor==='rgb(246, 247, 249)','Gray hierarchy');
+ check(frame.contentWindow.getComputedStyle(d.querySelector('.score.positive')).color==='rgb(24, 115, 67)','Positive green');
+ check(frame.contentWindow.getComputedStyle(d.querySelector('.score.negative')).color==='rgb(190, 56, 56)','Negative red');
+ check(d.querySelector('.role').textContent==='setzt aus','Resting label');
+ check(!d.querySelector('img'),'No playing card illustrations');
+ for(const width of [800,390]){frame.style.width=width+'px';await new Promise(r=>setTimeout(r,50));check(d.querySelector('#app').scrollWidth<=d.querySelector('#app').clientWidth,'No overflow at '+width);}
+ frame.style.width='1100px';
+ output.textContent=`PASS ${checks} browser journey checks`;document.title='PASS Doko browser tests';
+}catch(e){output.textContent='FAIL '+e.stack;document.title='FAIL Doko browser tests';}
+</script>

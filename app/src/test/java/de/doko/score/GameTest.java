@@ -62,18 +62,66 @@ public final class GameTest {
         }
     }
 
+    private static void add(Game g, Game.Type type, boolean trigger) {
+        int mask = g.active(g.count());
+        int first = Integer.lowestOneBit(mask);
+        int winners = type == Game.Type.ZERO ? 0 : type.solo() ? first : first | Integer.lowestOneBit(mask ^ first);
+        g.record(g.count(),new Game.Round(type,winners,type == Game.Type.ZERO ? 0 : 3,false,trigger));
+    }
+
+    private static void bockPhases() {
+        for (int n=4; n<=6; n++) {
+            Game g = table(n,0,3);
+            add(g,Game.Type.NORMAL,true);
+            check(g.value(0)==3 && !g.isBock(0) && g.bockRemaining(1)==n);
+            add(g,Game.Type.NORMAL,false);
+            check(g.value(1)==6 && g.bockRemaining(2)==n-1);
+            add(g,Game.Type.SOLO,false);
+            check(g.value(2)==6 && g.bockRemaining(3)==n-1);
+            check(g.delta(2,Integer.numberOfTrailingZeros(g.active(2)))==18);
+            for (int left=n-1; left>0; left--) {
+                add(g,Game.Type.NORMAL,false);
+                check(g.value(g.count()-1)==6 && g.bockRemaining(g.count())==left-1);
+            }
+            add(g,Game.Type.NORMAL,false);
+            check(g.value(g.count()-1)==3);
+            int oldSum=g.sum();
+            Game.Round start=g.round(0);
+            g.record(0,new Game.Round(start.type,start.winners,start.points,false,false));
+            check(g.value(2)==3 && g.bockRemaining(g.count())==0 && g.sum()<oldSum);
+            g.record(0,start);
+            Game.Round solo=g.round(2);
+            int first=Integer.lowestOneBit(g.active(2));
+            g.record(2,new Game.Round(Game.Type.NORMAL,first|Integer.lowestOneBit(g.active(2)^first),3,false));
+            check(!g.isBock(g.count()-2));
+            Game queue=table(n,0,3);
+            add(queue,Game.Type.NORMAL,true);
+            add(queue,Game.Type.SOLO,true);
+            check(queue.bockRemaining(2)==2*n);
+            add(queue,Game.Type.ZERO,false);
+            check(queue.value(2)==0 && queue.bockRemaining(3)==2*n-1);
+            queue.undoLast();
+            check(queue.bockRemaining(2)==2*n);
+        }
+    }
+
     public static void main(String[] args) {
         rotations();
+        bockPhases();
         Game g = table(6,0,3);
+        check(Arrays.equals(g.ranking(),new int[]{0,1,2,3,4,5}));
         check(g.active(0)==0b110110);
         check(g.active(1)==0b101101);
         g.record(0,new Game.Round(Game.Type.NORMAL,6,3,false));
         check(Arrays.equals(g.scores(),new int[]{0,3,3,0,-3,-3}));
+        check(Arrays.equals(g.ranking(),new int[]{1,2,0,3,4,5}));
         g.record(1,new Game.Round(Game.Type.SOLO,0b101001,5,true));
         check(Arrays.equals(g.scores(),new int[]{10,3,-27,10,-3,7}));
         check(g.sum()==13);
         g.record(0,new Game.Round(Game.Type.WEDDING,0b100010,4,true));
         check(Arrays.equals(g.scores(),new int[]{10,8,-38,10,-8,18}));
+        check(Arrays.equals(g.ranking(),new int[]{5,0,3,1,4,2}));
+        check(g.dealer(g.count())==2);
         check(g.sum()==18 && g.count()==2 && g.dealer(2)==2);
         g.undoLast();
         check(Arrays.equals(g.scores(),new int[]{0,8,-8,0,-8,8}));

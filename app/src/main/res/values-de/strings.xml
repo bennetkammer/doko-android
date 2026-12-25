@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="subtitle">Punktezähler für 4–6 Spieler</string>
     <string name="new_game">Neues Spiel</string>
     <string name="games">Deine Spiele</string>
@@ -16,7 +16,7 @@
     <string name="first_dealer">Erster Geber</string>
     <string name="dealer">Geber</string>
     <string name="tap_dealer">Tippe auf eine Sitznummer, um den ersten Geber zu wählen.</string>
-    <string name="second">Zweiter Bankplatz</string>
+    <string name="second">Weiterer Spieler setzt aus</string>
     <string name="opposite">Gegenüber</string>
     <string name="next">Nach dem Geber</string>
     <string name="before">Vor dem Geber</string>
@@ -31,15 +31,16 @@
     <string name="required">Bitte gib alle Spielernamen ein.</string>
     <string name="scores">Punkte</string>
     <string name="round">Runde %1$d</string>
-    <string name="bench">Bank</string>
+    <string name="bench">setzt aus</string>
     <string name="last">Zuletzt</string>
     <string name="total">Gesamt</string>
     <string name="record">Runde eintragen</string>
     <string name="no_rounds">Noch keine Runden</string>
     <string name="round_hint">Eingetragene Ergebnisse erscheinen hier.</string>
-    <string name="edit_round">Runde %1$d ändern</string>
+    <!-- A round number identifies one result and is not a quantity. -->
+    <string name="edit_round" tools:ignore="PluralsCandidate">Runde %1$d ändern</string>
     <string name="game_type">Spielart</string>
-    <string name="normal">Normalspiel</string>
+    <string name="normal">Normal</string>
     <string name="wedding">Hochzeit</string>
     <string name="poverty">Armut</string>
     <string name="solo">Solo</string>
@@ -53,11 +54,8 @@
     <string name="one_three">1 oder 3 wählen</string>
     <string name="won">Sieg</string>
     <string name="points">Spielpunkte</string>
-    <string name="points_hint">Spielwert inklusive Sonderpunkten eingeben.</string>
     <string name="more_points">Mehr Punkte</string>
     <string name="less_points">Weniger Punkte</string>
-    <string name="bock">Bock</string>
-    <string name="double_points">Doppelte Punkte</string>
     <string name="sum">Rundensumme</string>
     <string name="sum_all">Spielpunkte bisher</string>
     <plurals name="points_count">
@@ -69,13 +67,13 @@
     <string name="save_round">Runde speichern</string>
     <string name="save">Speichern</string>
     <string name="help">So geht’s</string>
-    <string name="help_seats">Geber und Bank</string>
+    <string name="help_seats">Geber und Aussetzen</string>
     <string name="seats_body">Trage die Namen der Reihe nach ein. Nach jeder Runde rückt der Geber einen Platz weiter. Zu fünft setzt der Geber aus. Zu sechst pausiert ein weiterer Spieler im gewählten Abstand. Zu viert spielen alle.</string>
     <string name="help_score">Punkte zählen</string>
-    <string name="score_body">Wähle die Gewinner und gib den Spielwert mit Sonderpunkten ein. Jeder Gewinner erhält diesen Wert, jeder Verlierer verliert ihn. Bock verdoppelt den Wert. Wer aussetzt, erhält null Punkte.</string>
+    <string name="score_body">Wähle die Gewinner und gib den Spielwert mit Sonderpunkten ein. Gewinne zählen positiv, Verluste negativ. Wer aussetzt, erhält null Punkte. Eine Bockphase startet nach der markierten Runde und verdoppelt die nächsten Runden entsprechend der Spielerzahl. Ein Solo in einer aktiven Bockphase verlängert sie um eine Runde. Nullrunden verbrauchen eine Bockrunde mit null Punkten. Weitere Bockstarts hängen einen neuen Block an. Es bleibt bei doppelter Wertung.</string>
     <string name="solo_body">Wähle bei einem Solosieg den Solisten aus. Hat er verloren, wähle alle drei Gegenspieler. Der Solist erhält oder verliert die dreifache Rundensumme.</string>
     <string name="help_edit">Ergebnis korrigieren</string>
-    <string name="edit_body">Tippe unter Runden auf ein Ergebnis. Nach dem Speichern werden die Punkte neu berechnet. Über das Spielmenü kannst du die letzte Runde zurücknehmen.</string>
+    <string name="edit_body">Tippe unter Runden auf ein Ergebnis. Nach dem Speichern werden Punkte, Rangliste und alle folgenden Bockphasen neu berechnet. Über das Spielmenü kannst du die letzte Runde zurücknehmen.</string>
     <string name="menu">Spieloptionen</string>
     <string name="settings">Spiel und Namen ändern</string>
     <string name="title">Spielname</string>
@@ -88,10 +86,26 @@
     <string name="delete">Spiel löschen</string>
     <string name="confirm_delete">„%1$s“ mit allen Runden löschen? Dies ist endgültig.</string>
     <string name="undo">Letzte Runde zurücknehmen</string>
-    <string name="confirm_undo">Runde %1$d entfernen und vorherige Punkte und Geber wiederherstellen?</string>
+    <string name="confirm_undo" tools:ignore="PluralsCandidate">Runde %1$d entfernen und vorherige Punkte und Geber wiederherstellen?</string>
     <string name="cancel">Abbrechen</string>
     <string name="done">Fertig</string>
     <string name="back">Zurück</string>
     <string name="load_failed">Spiele konnten nicht geladen werden. Die Datei blieb unverändert.</string>
     <string name="save_failed">Speichern fehlgeschlagen. Prüfe den Speicherplatz und versuche es erneut.</string>
+    <string name="bock_start">Bockphase starten</string>
+    <!-- These block lengths always equal 4, 5 or 6 players. -->
+    <string name="bock_next" tools:ignore="PluralsCandidate">Ab nächster Runde für %1$d Runden</string>
+    <string name="bock_active">×2 Bockrunde</string>
+    <plurals name="bock_left_count">
+        <item quantity="one">Noch %1$d Bockrunde einschließlich dieser Runde</item>
+        <item quantity="other">Noch %1$d Bockrunden einschließlich dieser Runde</item>
+    </plurals>
+    <string name="bock_extend">◆ Solo verlängert die Bockphase um eine Runde.</string>
+    <string name="bock_trigger">↗ Bockstart</string>
+    <string name="bock_solo">◆ Solo</string>
+    <string name="bock_queued" tools:ignore="PluralsCandidate">↗ %1$d weitere Bockrunden ab nächster Runde</string>
+    <string name="bock_help">Ein weiterer Bockstart hängt einen neuen Block an. Die Wertung bleibt ×2.</string>
+    <string name="bock_legacy_hint">Die früher gespeicherte doppelte Wertung bleibt erhalten.</string>
+    <string name="game_value_hint">Grundwert eingeben. Die Bockwertung wird automatisch berechnet.</string>
+    <string name="solo_choice_hint">Solo gewonnen? Wähle den Solisten. Solo verloren? Wähle die drei Gegenspieler.</string>
 </resources>

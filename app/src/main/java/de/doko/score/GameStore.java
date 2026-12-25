@@ -50,7 +50,7 @@ final class GameStore {
         for (int i = 0; i < game.count(); i++) {
             Game.Round round = game.round(i);
             rounds.put(new JSONObject().put("type", round.type.name()).put("winners", round.winners)
-                    .put("points", round.points).put("bock", round.bock));
+                    .put("points", round.points).put("bock", round.bock).put("bockStart", round.bockStart));
         }
         return new JSONObject().put("title", game.title).put("created", game.created)
                 .put("names", new JSONArray(game.names)).put("firstDealer", game.firstDealer)
@@ -64,12 +64,13 @@ final class GameStore {
         for (int i = 0; i < names.length; i++) names[i] = players.getString(i);
         Game game = new Game(data.getString("title"), data.getLong("created"), names,
                 data.getInt("firstDealer"), data.getInt("partnerOffset"));
+        if (game.title.matches("Game [0-9]+")) game.title = "Spiel " + game.title.substring(5);
         game.finished = data.getBoolean("finished");
         JSONArray rounds = data.getJSONArray("rounds");
         for (int i = 0; i < rounds.length(); i++) {
             JSONObject r = rounds.getJSONObject(i);
             game.record(i, new Game.Round(Game.Type.valueOf(r.getString("type")),
-                    r.getInt("winners"), r.getInt("points"), r.getBoolean("bock")));
+                    r.getInt("winners"), r.getInt("points"), r.getBoolean("bock"), r.optBoolean("bockStart",false)));
         }
         return game;
     }

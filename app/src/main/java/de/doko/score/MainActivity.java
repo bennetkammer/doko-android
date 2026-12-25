@@ -1,6 +1,9 @@
 package de.doko.score;
 
 import android.os.Bundle;
+import android.content.Context;
+import android.content.res.Configuration;
+import java.util.Locale;
 import android.util.Log;
 import android.view.Gravity;
 import android.widget.*;
@@ -20,6 +23,12 @@ public final class MainActivity extends Ui {
     boolean history;
     private int historyY, homeY;
     private boolean readError;
+
+    @Override protected void attachBaseContext(Context base) {
+        Configuration config = new Configuration(base.getResources().getConfiguration());
+        config.setLocale(Locale.GERMAN);
+        super.attachBaseContext(base.createConfigurationContext(config));
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -104,23 +113,14 @@ public final class MainActivity extends Ui {
         setup = null;
         historyY = 0;
         page(true);
-        FrameLayout hero = put(body,new FrameLayout(this),FULL,
-                Math.min(318,Math.max(240,getResources().getConfiguration().screenHeightDp*37/100)));
-        hero.addView(icon(TABLE,FELT),new FrameLayout.LayoutParams(FULL,FULL));
-        LinearLayout brand = row();
-        brand.setPadding(dp(22),dp(10),dp(12),0);
-        put(brand,icon(BRAND,WHITE),33,33);
-        gap(brand,9);
-        grow(brand,text("Doko",27,WHITE,HEAVY));
-        put(brand,iconButton(HELP,WHITE,str(R.string.help),this::help),48,48);
-        hero.addView(brand,new FrameLayout.LayoutParams(FULL,AUTO));
+        bar("Doko",HELP,str(R.string.help),this::help);
         LinearLayout content = put(body,stack());
-        pad(content,22,0);
+        pad(content,tablet() ? 32 : 20,0);
+        gap(content,28);
+        put(content,text("Doppelkopf",30,INK,HEAVY));
         gap(content,10);
-        put(content,center(text("Doppelkopf",36,INK,SERIF)));
-        gap(content,6);
-        put(content,center(normal(str(R.string.subtitle),16)));
-        gap(content,24);
+        put(content,normal(str(R.string.subtitle),16));
+        gap(content,28);
         if (readError) {
             put(content,center(bold(str(R.string.load_failed),16,RED)));
             return;
@@ -144,21 +144,18 @@ public final class MainActivity extends Ui {
             grow(title,single(bold(g.title,18,INK)));
             if (g.finished) put(title,badge(str(R.string.finished),GREEN,MINT));
             gap(details,6);
-            String date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(g.created));
+            String date = DateFormat.getDateInstance(DateFormat.MEDIUM,Locale.GERMAN).format(new Date(g.created));
             put(details,normal(date + "   ·   " + roundCount(g.count()),14));
             gap(details,13);
-            LinearLayout players = put(details,row());
-            for (int i=0; i<g.names.length; i++) {
-                put(players,avatar(i,g.names[i],14),32,32);
-                gap(players,4);
-            }
+            put(details,normal(String.join(" · ",g.names),14));
             put(tile,icon(NEXT,MUTED),22,22);
-            tap(tile,WHITE,18,LINE,()->{
+            tap(tile,WHITE,12,LINE,()->{
                 homeY = scroll.getScrollY();
                 game = g;
                 historyY = 0;
                 board(false);
             });
+            divider(content);
             gap(content,12);
         }
         gap(content,20);
@@ -168,10 +165,9 @@ public final class MainActivity extends Ui {
     void empty(LinearLayout parent, int head, int sub) {
         LinearLayout card = put(parent,stack());
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setBackground(box(WHITE,20,LINE));
+        card.setBackgroundColor(WHITE);
         pad(card,12,23);
-        put(card,icon(BOOK,GREEN),49,49);
-        gap(card,10);
+
         put(card,center(bold(str(head),17,INK)));
         gap(card,4);
         put(card,center(normal(str(sub),14)));
@@ -179,7 +175,7 @@ public final class MainActivity extends Ui {
 
     TextView badge(String label, int fg, int bg) {
         TextView v = bold(label,12,fg);
-        v.setBackground(box(bg,10,0));
+        v.setBackground(box(bg,7,0));
         pad(v,8,4);
         return v;
     }
@@ -188,7 +184,7 @@ public final class MainActivity extends Ui {
         LinearLayout panel = sheet(str(R.string.help));
         int[] titles = {R.string.help_seats,R.string.help_score,R.string.solo,R.string.help_edit};
         int[] paragraphs = {R.string.seats_body,R.string.score_body,R.string.solo_body,R.string.edit_body};
-        Shape[] symbols = {BENCH,CARDS,TROPHY,EDIT};
+        Shape[] symbols = {BENCH,FLAG,FLAG,EDIT};
         for (int i=0; i<titles.length; i++) {
             gap(panel,10);
             LinearLayout title = put(panel,row());
@@ -336,6 +332,10 @@ public final class MainActivity extends Ui {
         }
     }
 
+    String bockLeft(int left) {
+        return getResources().getQuantityString(R.plurals.bock_left_count,left,left);
+    }
+
     String pointsLabel(int points) {
         return getResources().getQuantityString(R.plurals.points_count,points,points);
     }
@@ -344,7 +344,7 @@ public final class MainActivity extends Ui {
         return value > 0 ? "+" + value : value < 0 ? "−" + (-value) : "0";
     }
 
-    int signColor(int value) { return value > 0 ? GREEN : value < 0 ? RED : MUTED; }
+    int signColor(int value) { return value > 0 ? POSITIVE : value < 0 ? RED : INK; }
 
     String seatNames(int mask) {
         StringBuilder list = new StringBuilder();

@@ -22,9 +22,14 @@ final class Game {
         final Type type;
         final int winners; // bit mask of winning seats
         final int points;
-        final boolean bock;
+        final boolean bock; // Existing single-round multipliers remain unchanged.
+        final boolean bockStart;
 
         Round(Type type, int winners, int points, boolean bock) {
+            this(type,winners,points,bock,false);
+        }
+
+        Round(Type type, int winners, int points, boolean bock, boolean bockStart) {
             if (type == null || !type.validCount(Integer.bitCount(winners))) {
                 throw new IllegalArgumentException("Invalid winning side");
             }
@@ -35,6 +40,7 @@ final class Game {
             this.winners = winners;
             this.points = points;
             this.bock = bock;
+            this.bockStart = bockStart;
         }
 
         int value() {
@@ -46,7 +52,11 @@ final class Game {
         }
 
         int delta(int seat) {
-            int amount = value();
+            return delta(seat,bock);
+        }
+
+        int delta(int seat, boolean doubled) {
+            int amount = points * (doubled ? 2 : 1);
             boolean win = won(seat);
             if (type.solo() && win == (Integer.bitCount(winners) == 1)) amount *= 3;
             return win ? amount : -amount;
@@ -116,7 +126,7 @@ final class Game {
     }
 
     int delta(int index, int seat) {
-        return playing(index, seat) ? round(index).delta(seat) : 0;
+        return playing(index, seat) ? round(index).delta(seat,isBock(index)) : 0;
     }
 
     int[] scores() {
@@ -127,9 +137,40 @@ final class Game {
         return scores;
     }
 
+    int[] ranking() {
+        int[] totals = scores();
+        Integer[] order = new Integer[names.length];
+        for (int i=0; i<order.length; i++) order[i]=i;
+        java.util.Arrays.sort(order,(a,b)->Integer.compare(totals[b],totals[a]));
+        int[] result = new int[order.length];
+        for (int i=0; i<order.length; i++) result[i]=order[i];
+        return result;
+    }
+
+    int bockRemaining(int index) {
+        int left = 0;
+        for (int i=0; i<index; i++) {
+            Round round = round(i);
+            if (left>0) {
+                if (round.type.solo()) left++;
+                left--;
+            }
+            if (round.bockStart) left+=names.length;
+        }
+        return left;
+    }
+
+    boolean isBock(int index) {
+        return bockRemaining(index)>0 || (index<count() && round(index).bock);
+    }
+
+    int value(int index) {
+        return round(index).points * (isBock(index) ? 2 : 1);
+    }
+
     int sum() {
         int total = 0;
-        for (Round round : rounds) total += round.value();
+        for (int i=0; i<count(); i++) total += value(i);
         return total;
     }
 }

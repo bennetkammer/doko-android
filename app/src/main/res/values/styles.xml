@@ -1,11 +1,11 @@
 <resources>
-    <color name="felt">#084D40</color>
-    <color name="paper">#F8F7F1</color>
+    <color name="felt">#111111</color>
+    <color name="paper">#F6F7F9</color>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:colorAccent">@color/felt</item>
         <item name="android:navigationBarColor">@color/paper</item>
-        <item name="android:statusBarColor">@color/felt</item>
+        <item name="android:statusBarColor">@color/paper</item>
     </style>
 </resources>
